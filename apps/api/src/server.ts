@@ -1,3 +1,14 @@
 import { app } from './app.js';
 import { env } from './config/env.js';
-app.listen(env.PORT, () => console.log(`DrainWatch API listening on http://localhost:${env.PORT}`));
+import { prisma } from './lib/prisma.js';
+
+const server = app.listen(env.PORT, () => console.log(`DrainWatch API listening on http://localhost:${env.PORT}`));
+const shutdown = async (signal: string) => {
+  console.log(`${signal}: shutting down`);
+  server.close(async () => {
+    await prisma.$disconnect();
+    process.exit(0);
+  });
+};
+process.once('SIGINT', () => void shutdown('SIGINT'));
+process.once('SIGTERM', () => void shutdown('SIGTERM'));

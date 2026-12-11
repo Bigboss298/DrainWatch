@@ -1,12 +1,57 @@
-generator client { provider = "prisma-client-js" }
-datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+generator client {
+  provider = "prisma-client-js"
+}
 
-enum UserRole { RESIDENT AGENCY COORDINATOR ADMIN }
-enum AgencyStatus { PENDING APPROVED REJECTED SUSPENDED }
-enum IncidentCategory { ILLEGAL_DUMPING BLOCKED_DRAINAGE FLOODING OTHER }
-enum IncidentStatus { SUBMITTED UNDER_REVIEW VERIFIED IN_PROGRESS RESOLVED REJECTED CLOSED }
-enum OpportunityStatus { DRAFT PUBLISHED ASSIGNED IN_PROGRESS AWAITING_VERIFICATION COMPLETED CANCELLED }
-enum MaterialCategory { PLASTIC METAL PAPER GLASS ELECTRONIC_WASTE TEXTILE OTHER }
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  RESIDENT
+  AGENCY
+  COORDINATOR
+  ADMIN
+}
+enum AgencyStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+enum IncidentCategory {
+  ILLEGAL_DUMPING
+  BLOCKED_DRAINAGE
+  FLOODING
+  OTHER
+}
+enum IncidentStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  VERIFIED
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+  CLOSED
+}
+enum OpportunityStatus {
+  DRAFT
+  PUBLISHED
+  ASSIGNED
+  IN_PROGRESS
+  AWAITING_VERIFICATION
+  COMPLETED
+  CANCELLED
+}
+enum MaterialCategory {
+  PLASTIC
+  METAL
+  PAPER
+  GLASS
+  ELECTRONIC_WASTE
+  TEXTILE
+  OTHER
+}
 
 model User {
   id            String    @id
@@ -77,6 +122,7 @@ model Agency {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   materials AgencyMaterialCategory[]
   opportunities RecoveryOpportunity[]
+  assignments AgencyAssignment[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -106,8 +152,26 @@ model EnvironmentalIncident {
   @@index([status, category])
   @@index([reporterId])
 }
-model IncidentImage { id Int @id @default(autoincrement()); url String; mimeType String; sizeBytes Int; incidentId Int; incident EnvironmentalIncident @relation(fields: [incidentId], references: [id], onDelete: Cascade) }
-model IncidentStatusHistory { id Int @id @default(autoincrement()); fromStatus IncidentStatus?; toStatus IncidentStatus; note String?; incidentId Int; actorId String; incident EnvironmentalIncident @relation(fields: [incidentId], references: [id], onDelete: Cascade); actor User @relation(fields: [actorId], references: [id]); createdAt DateTime @default(now()); @@index([incidentId]) }
+model IncidentImage {
+  id Int @id @default(autoincrement())
+  url String
+  mimeType String
+  sizeBytes Int
+  incidentId Int
+  incident EnvironmentalIncident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+}
+model IncidentStatusHistory {
+  id Int @id @default(autoincrement())
+  fromStatus IncidentStatus?
+  toStatus IncidentStatus
+  note String?
+  incidentId Int
+  actorId String
+  incident EnvironmentalIncident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  actor User @relation(fields: [actorId], references: [id])
+  createdAt DateTime @default(now())
+  @@index([incidentId])
+}
 model RecoveryOpportunity {
   id Int @id @default(autoincrement())
   title String
@@ -122,13 +186,48 @@ model RecoveryOpportunity {
   incident EnvironmentalIncident @relation(fields: [incidentId], references: [id])
   agencyId Int?
   agency Agency? @relation(fields: [agencyId], references: [id])
+  assignments AgencyAssignment[]
   verifierId String?
   verifier User? @relation("Verifier", fields: [verifierId], references: [id])
-  evidence InterventionEvidence[]
-  recoveredMaterials RecoveredMaterial[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([status])
 }
-model InterventionEvidence { id Int @id @default(autoincrement()); kind String; url String; opportunityId Int; opportunity RecoveryOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade); createdAt DateTime @default(now()) }
-model RecoveredMaterial { id Int @id @default(autoincrement()); category MaterialCategory; quantity Decimal @db.Decimal(12, 3); unit String; description String?; verified Boolean @default(false); opportunityId Int; opportunity RecoveryOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade); createdAt DateTime @default(now()); @@index([opportunityId, verified]) }
+model AgencyAssignment {
+  id Int @id @default(autoincrement())
+  opportunityId Int
+  agencyId Int
+  status OpportunityStatus @default(ASSIGNED)
+  startedAt DateTime?
+  submittedAt DateTime?
+  completedAt DateTime?
+  opportunity RecoveryOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  agency Agency @relation(fields: [agencyId], references: [id])
+  evidence InterventionEvidence[]
+  recoveredMaterials RecoveredMaterial[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([opportunityId, agencyId])
+  @@index([agencyId, status])
+}
+model InterventionEvidence {
+  id Int @id @default(autoincrement())
+  kind String
+  url String
+  description String?
+  assignmentId Int
+  assignment AgencyAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+model RecoveredMaterial {
+  id Int @id @default(autoincrement())
+  category MaterialCategory
+  quantity Decimal @db.Decimal(12, 3)
+  unit String
+  description String?
+  verified Boolean @default(false)
+  assignmentId Int
+  assignment AgencyAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([assignmentId, verified])
+}

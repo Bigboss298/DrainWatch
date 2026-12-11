@@ -28,6 +28,8 @@ pnpm dev:web
 
 For local development, `apps/api/.env` and `apps/web/.env` are provided with safe local defaults. Do not use these values in production. Better Auth uses the API origin and secure session cookies; PostgreSQL must be running at the `DATABASE_URL` before the API can start.
 
+Start PostgreSQL with `docker compose up -d`. Then run `pnpm db:generate`, `pnpm db:migrate`, and `pnpm db:seed`. The database is bound to localhost only and uses the persistent `drainwatch-postgres` volume.
+
 Open [http://localhost:5173](http://localhost:5173). The frontend can start independently, but sign-in and data-backed workflows need the DrainWatch API to be available.
 
 ## API configuration

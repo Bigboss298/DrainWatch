@@ -2,11 +2,16 @@
   "name": "drainwatch",
   "private": true,
   "scripts": {
+    "dev": "pnpm --parallel dev:web dev:api",
     "dev:web": "pnpm --filter @drainwatch/web dev",
     "dev:api": "pnpm --filter @drainwatch/api dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
-    "format": "pnpm -r format"
+    "format": "pnpm -r format",
+    "test": "pnpm --filter @drainwatch/api test",
+    "db:generate": "pnpm --filter @drainwatch/api prisma:generate",
+    "db:migrate": "pnpm --filter @drainwatch/api prisma:migrate",
+    "db:seed": "pnpm --filter @drainwatch/api prisma:seed"
   },
   "packageManager": "pnpm@10.6.2"
 }

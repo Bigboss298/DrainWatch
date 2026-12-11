@@ -9,6 +9,11 @@ import { errorHandler } from './middleware/errors.js';
 
 export const app = express();
 app.use(helmet());
+app.use((req, res, next) => {
+  const started = Date.now();
+  res.on('finish', () => console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - started}ms`));
+  next();
+});
 app.use(cors({ origin: env.WEB_ORIGIN, credentials: true }));
 app.all('/api/auth/*splat', toNodeHandler(auth));
 app.use(express.json({ limit: '1mb' }));
