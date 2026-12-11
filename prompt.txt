@@ -1,0 +1,396 @@
+# DrainWatch — Backend Implementation and Database Setup
+
+Read the root `agent.md` thoroughly before making changes. It is the primary product and engineering specification.
+
+The repository has an existing Vite/React/TypeScript frontend. The monorepo migration and foundational backend setup should be preserved and completed rather than recreated.
+
+We have decided to use:
+
+- Express
+- Node.js
+- TypeScript
+- Better Auth
+- PostgreSQL
+- Prisma ORM
+- Zod
+- pnpm workspaces
+
+## 1. First inspect the current state
+
+Inspect the repository before implementing anything.
+
+Check:
+
+- Current monorepo structure.
+- Existing frontend implementation.
+- Existing backend setup.
+- Prisma configuration and schema, if present.
+- Better Auth configuration.
+- Existing API services and expected endpoints.
+- Environment variables and workspace scripts.
+- Any existing migrations or seed files.
+
+Do not overwrite working implementations.
+
+Identify what is already complete and continue from there.
+
+## 2. PostgreSQL Docker Compose
+
+Create a `docker-compose.yml` at the repository root.
+
+For local development, Docker Compose must start PostgreSQL only.
+
+Requirements:
+
+- PostgreSQL official image.
+- Persistent named volume.
+- Configurable database name, username, and password.
+- Port mapping to localhost.
+- Health check.
+- Restart policy.
+
+Do not containerise Express or the frontend for this development setup.
+
+Use environment variables and provide sensible development defaults through `.env.example` and documented local configuration.
+
+The intended development workflow is:
+
+```bash
+docker compose up -d
+```
+
+PostgreSQL should become available locally for Prisma migrations and application development.
+
+Do not expose PostgreSQL publicly.
+
+## 3. Backend implementation
+
+Inside `apps/api`, complete the Express backend foundation.
+
+Requirements:
+
+- TypeScript configuration.
+- Express application.
+- Separate application and server entry points.
+- Environment variable validation.
+- Centralised error handling.
+- Request logging.
+- CORS configuration.
+- Security middleware.
+- Health-check endpoint.
+- Graceful shutdown.
+- Prisma client singleton.
+
+Keep the backend modular and straightforward.
+
+Use feature-based modules for:
+
+- Incidents.
+- Agencies.
+- Recovery opportunities.
+- Assignments.
+- Recovered materials.
+- Impact analytics.
+
+Avoid unnecessary abstractions and overengineering.
+
+## 4. Better Auth
+
+Complete Better Auth integration.
+
+Requirements:
+
+- PostgreSQL-backed authentication.
+- Prisma adapter.
+- Email and password authentication.
+- Session management.
+- Registration and login.
+- Logout.
+- User role support.
+- Express integration.
+- Frontend client integration.
+- Correct CORS and cookie configuration.
+
+Application roles:
+
+- RESIDENT
+- AGENCY
+- COORDINATOR
+- ADMIN
+
+Ensure that public registration cannot assign privileged roles.
+
+A public resident registration should create a RESIDENT account.
+
+An agency registration should create an agency application with PENDING approval status.
+
+Only authorised administrators can approve agencies or grant privileged roles.
+
+Use Better Auth's official documentation for the installed version. Do not invent or copy outdated configuration patterns.
+
+Ensure the frontend can authenticate against the backend using the configured development origins and credentials.
+
+## 5. Prisma database schema
+
+Create a proper initial Prisma schema.
+
+Integrate Better Auth's required models and fields correctly.
+
+Create application models for:
+
+### User
+Application-specific role and relationships, compatible with Better Auth.
+
+### Agency
+Organisation details, contact information, operating location, description, approval status.
+
+### AgencyMaterialCategory
+Materials supported by each agency.
+
+### EnvironmentalIncident
+Reporter, title, description, category, severity, address, coordinates, status, timestamps.
+
+### IncidentImage
+Incident image metadata and storage URL.
+
+### IncidentStatusHistory
+Previous status, new status, actor, notes, timestamp.
+
+### RecoveryOpportunity
+Source incident, description, location, estimated waste, priority, status, supported materials.
+
+### AgencyAssignment
+Recovery opportunity, assigned agency, assignment status, progress timestamps.
+
+### RecoveredMaterial
+Material category, quantity, unit, description, verification status.
+
+### InterventionEvidence
+Assignment, evidence type, file URL, description, submission timestamp.
+
+Use appropriate:
+
+- Enums.
+- Foreign keys.
+- Unique constraints.
+- Indexes.
+- Decimal precision.
+- UTC timestamps.
+- Referential integrity.
+
+Use meaningful Prisma model and field names.
+
+Do not duplicate Better Auth's authentication models.
+
+## 6. Database migrations
+
+After creating the schema:
+
+1. Start PostgreSQL through Docker Compose.
+2. Verify the database health.
+3. Generate the initial Prisma migration.
+4. Apply the migration to the development database.
+5. Generate the Prisma client.
+6. Verify the database schema.
+
+Use Prisma's current recommended migration workflow.
+
+Keep migration files committed to the repository.
+
+Do not use `db push` as a substitute for the initial committed migration.
+
+If the database cannot be started or migrations fail, investigate and report the exact issue rather than pretending they succeeded.
+
+## 7. Development seed data
+
+Create a deterministic Prisma seed script.
+
+Seed the first testing accounts:
+
+| Account | Role |
+|---|---|
+| Resident | RESIDENT |
+| Agency user 1 | AGENCY |
+| Agency user 2 | AGENCY |
+| Coordinator | COORDINATOR |
+| Administrator | ADMIN |
+
+Use clearly documented development-only credentials.
+
+Requirements:
+
+- Create users through a method compatible with Better Auth.
+- Do not manually insert invalid password hashes.
+- Do not bypass Better Auth's password verification.
+- Use a supported Better Auth account creation API or its documented credential-hashing mechanism.
+- Ensure seeded accounts can actually log in through the normal login endpoint.
+- Create two approved agencies and one pending agency.
+- Associate agency users with their organisations.
+- Give the agencies supported recyclable material categories.
+- Create a small number of clearly labelled demo incidents and recovery opportunities if appropriate.
+- Make the seed script idempotent so it can be run repeatedly without duplicating records.
+
+Do not put development passwords into production configuration.
+
+Document all test account credentials in a development-only section of the README.
+
+## 8. Initial functional API modules
+
+Do not stop at database setup. Implement the first functional backend modules.
+
+### Authentication
+- Better Auth authentication endpoints.
+- Current authenticated user/session endpoint or equivalent frontend-compatible session retrieval.
+
+### Incidents
+- Create incident.
+- List incidents.
+- Get incident details.
+- List current resident's reports.
+- Coordinator incident review.
+- Verify or reject an incident.
+- Update incident status.
+- Record status history.
+
+### Agencies
+- Submit agency registration.
+- Get agency profile.
+- List agencies for authorised coordinators.
+- Approve or reject agency applications.
+
+### Recovery opportunities
+- Create an opportunity from an eligible verified incident.
+- List published opportunities.
+- Get opportunity details.
+- Publish or cancel opportunities.
+
+Enforce role permissions and business rules on the backend.
+
+Do not implement fake responses or hardcoded API data.
+
+Use Zod validation and explicit response DTOs.
+
+## 9. Frontend integration
+
+Inspect the existing frontend API service modules.
+
+Connect the existing interfaces to the actual API contracts.
+
+Requirements:
+
+- Preserve existing UI.
+- Preserve existing routes and components.
+- Adapt Axios configuration.
+- Ensure credentials/cookies are sent correctly for Better Auth sessions.
+- Align frontend and backend development origins.
+- Configure the Vite proxy correctly.
+- Replace placeholder data only where a real API endpoint is available.
+- Do not create fake endpoints just to make a page appear functional.
+
+Investigate and fix the existing Leaflet/OpenStreetMap implementation if the issue is related to its configuration or frontend setup.
+
+## 10. Automated tests
+
+Add tests for the initial backend functionality.
+
+At minimum:
+
+- Resident can register and log in.
+- Resident can submit an incident.
+- Resident can only access their own private reports.
+- Coordinator can verify an incident.
+- Resident cannot verify incidents.
+- Public registration cannot create ADMIN or COORDINATOR users.
+- Pending agencies cannot accept recovery work.
+- Agency approval is restricted to authorised administrators.
+
+Use a testing database or isolated test configuration. Never run destructive test setup against the normal development database.
+
+## 11. Development commands
+
+Set up convenient root-level commands where appropriate.
+
+The intended workflow should look similar to:
+
+```bash
+# Start PostgreSQL
+docker compose up -d
+
+# Install dependencies
+pnpm install
+
+# Generate Prisma client
+pnpm db:generate
+
+# Apply migrations
+pnpm db:migrate
+
+# Seed development data
+pnpm db:seed
+
+# Start frontend and backend
+pnpm dev
+
+# Run frontend build
+pnpm build
+
+# Run tests
+pnpm test
+```
+
+Adjust the exact scripts to match the final workspace structure.
+
+Ensure the frontend and backend can also be started independently.
+
+## 12. Documentation
+
+Update the root README with:
+
+- Project overview.
+- Technology stack.
+- Monorepo structure.
+- Prerequisites.
+- Environment setup.
+- PostgreSQL Docker instructions.
+- Prisma migration commands.
+- Seed instructions.
+- Development credentials.
+- Frontend and backend startup commands.
+- API documentation location.
+
+Provide appropriate `.env.example` files.
+
+Never commit actual secrets.
+
+## 13. Execution rules
+
+- Follow `agent.md`.
+- Inspect before changing.
+- Preserve existing frontend work.
+- Use official documentation for Better Auth and Prisma.
+- Keep the implementation simple.
+- Do not introduce microservices.
+- Do not overengineer.
+- Do not claim untested functionality works.
+- Keep the application buildable.
+- Implement real database-backed functionality.
+- Do not stop at architecture or setup documentation.
+
+If something in the existing code conflicts with this prompt, inspect it and explain the conflict before making destructive changes.
+
+## 14. Final report
+
+When finished, report:
+
+1. Final monorepo structure.
+2. PostgreSQL Docker configuration.
+3. Better Auth setup.
+4. Prisma schema and migrations.
+5. Seeded development accounts and credentials.
+6. Implemented API endpoints.
+7. Frontend integration status.
+8. Tests and build results.
+9. Commands to start the project.
+10. Remaining incomplete features and blockers.
+
+Prioritise a reliable working development environment and a functional resident-to-coordinator incident workflow.

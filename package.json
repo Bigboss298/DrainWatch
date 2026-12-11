@@ -1,0 +1,12 @@
+{
+  "name": "drainwatch",
+  "private": true,
+  "scripts": {
+    "dev:web": "pnpm --filter @drainwatch/web dev",
+    "dev:api": "pnpm --filter @drainwatch/api dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "format": "pnpm -r format"
+  },
+  "packageManager": "pnpm@10.6.2"
+}

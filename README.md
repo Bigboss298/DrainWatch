@@ -1,6 +1,14 @@
-# DrainWatch Frontend
+# DrainWatch
 
-DrainWatch is a community incident reporting and recovery application. This repository's current application is the frontend, built with React, TypeScript, and Vite.
+DrainWatch is a community incident reporting and recovery application connecting residents, coordinators, and recovery agencies. The repository is now structured as a pnpm workspace with a React web app, an Express API foundation, and shared validation/types.
+
+## Workspace
+
+- `apps/web` — existing React/Vite frontend, preserved during migration.
+- `apps/api` — Express/TypeScript backend foundation with Better Auth, Prisma, PostgreSQL configuration, and a health endpoint.
+- `packages/shared` — shared enums and Zod validation schemas.
+
+The API schema and auth foundation are implemented, but business REST modules and database-backed frontend integration remain the next phase. PostgreSQL is required before migrations can be applied.
 
 ## Requirements
 
@@ -9,20 +17,22 @@ DrainWatch is a community incident reporting and recovery application. This repo
 
 ## Run locally
 
-From the repository root, run:
+Install from the repository root with pnpm:
 
 ```powershell
-cd frontend
-npm install
-Copy-Item .env.example .env.local
-npm run dev
+pnpm install
+Copy-Item apps/api/.env.example apps/api/.env
+Copy-Item apps/web/.env.example apps/web/.env.local
+pnpm dev:web
 ```
+
+For local development, `apps/api/.env` and `apps/web/.env` are provided with safe local defaults. Do not use these values in production. Better Auth uses the API origin and secure session cookies; PostgreSQL must be running at the `DATABASE_URL` before the API can start.
 
 Open [http://localhost:5173](http://localhost:5173). The frontend can start independently, but sign-in and data-backed workflows need the DrainWatch API to be available.
 
 ## API configuration
 
-Vite proxies requests from `/api` to `http://localhost:5000` by default. Set `VITE_API_PROXY` in `frontend/.env.local` to change the proxy target, then restart the development server:
+Vite proxies requests from `/api` to `http://localhost:5000` by default. Set `VITE_API_PROXY` in `apps/web/.env.local` to change the proxy target.
 
 ```env
 VITE_API_PROXY=http://localhost:5000
@@ -38,19 +48,21 @@ The shared Axios client attaches the persisted session token to API requests. Au
 
 ## Available commands
 
-Run these from `frontend/`:
+Run these from the repository root:
 
 ```powershell
-npm run dev       # Start the local development server
-npm run build     # Type-check and create the production build in dist/
-npm run preview   # Preview the production build locally
-npm run format    # Format frontend source and configuration files
+pnpm dev:web      # Start the web app
+pnpm dev:api      # Start the API
+pnpm build        # Build all workspaces
+pnpm typecheck    # Type-check all workspaces
+pnpm --filter @drainwatch/api prisma:validate
+pnpm --filter @drainwatch/api prisma:migrate
 ```
 
 ## Frontend structure
 
 ```text
-frontend/
+apps/web/
   src/
     app/           # Router and application setup
     components/
@@ -63,6 +75,10 @@ frontend/
     styles/        # Global styles
     types/         # API and session types
     utils/         # Shared helpers
+apps/api/
+  src/             # Express app, auth, config, routes, middleware
+  prisma/          # Database schema and migrations
+packages/shared/   # Shared validation and domain constants
 ```
 
 The application includes routes for the landing page, sign-in, resident and agency registration, incident reporting, workspace, impact, and report and recovery opportunity details. Role-restricted screens use the session role to control access.
