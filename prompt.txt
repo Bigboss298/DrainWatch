@@ -1,86 +1,98 @@
-Continue implementing DrainWatch. Read the root `agent.md` first and inspect the current repository state before making changes.
+# DrainWatch Map Implementation
 
-## Current priority: Complete backend endpoints and frontend integration
+Read `agent.md` and inspect the existing frontend and backend before making changes.
 
-We will return to Docker, PostgreSQL startup, migrations, and infrastructure setup later. Do not let those blockers stop independent implementation work. Do not spend this phase troubleshooting Docker or the Windows esbuild issue.
+Implement the complete DrainWatch mapping feature using the following confirmed product decisions:
 
-### 1. Implement all necessary backend modules and endpoints
+## Product decisions
 
-Build the complete REST API required by the existing frontend and the DrainWatch product workflow.
+1. The map is public. Anyone can explore it without authentication.
+2. Public incident locations must be approximate. Exact coordinates must never be exposed through public endpoints.
+3. Environmental hotspots must be supported.
+4. Use the existing React + Leaflet stack with OpenStreetMap tiles. Do not introduce Google Maps or another mapping library.
+5. Keep the map provider configurable.
 
-Include:
+## 1. Map functionality
 
-- **Authentication and users:** registration, login, logout, session retrieval, profile management, role-based access control. Use Better Auth. Prevent public registration as ADMIN or COORDINATOR.
-- **Incidents:** create reports, upload/report evidence, list reports, retrieve details, resident's own reports, coordinator report management, filtering, verification, rejection, status updates and status history.
-- **Agencies:** agency registration, profile management, agency listing, approval, rejection, suspension and status management.
-- **Recovery opportunities:** create opportunities from eligible verified incidents, publish, update, cancel, list, filter and retrieve details.
-- **Assignments:** agency acceptance, assignment tracking, prevent multiple agencies from accepting exclusive opportunities, assignment status management.
-- **Cleanup and recovery:** start cleanup, submit completion evidence, record recovered materials and quantities, coordinator verification or rejection.
-- **Impact and analytics:** public impact statistics, coordinator dashboard metrics, agency statistics and incident/recovery breakdowns.
-- **Notifications:** implement the necessary notification endpoints and basic in-app notification functionality where required by the existing UI.
+Implement a reusable interactive map with these independently selectable layers:
 
-Add any other endpoints required by the existing frontend. Do not implement only the examples above and leave other screens disconnected.
+- Verified environmental incidents.
+- Published recovery opportunities.
+- Ongoing and verified completed cleanups.
+- Environmental hotspots.
 
-### 2. Integrate the entire existing frontend
+Support marker selection, popups/details, map legend, category filters, status filters, map bounds filtering, zoom controls and current-location functionality.
 
-Inspect every page, component, form, dashboard and API service in the existing frontend.
+Use browser geolocation when the user grants permission. Allow manual pin placement and correction when submitting an incident. GPS must not be mandatory.
 
-- Connect every existing feature to its corresponding real backend endpoint.
-- Implement missing API service methods.
-- Replace mock data and placeholder interactions with actual API calls.
-- Connect authentication and session persistence to Better Auth.
-- Enforce permissions in the backend, not just by hiding frontend controls.
-- Add proper loading, empty, success and error states.
-- Ensure forms submit real data and dashboard statistics come from the API.
-- Fix the map integration and connect it to actual incident/location data.
-- Preserve the existing design, routes, components and styling. Do not rebuild the frontend.
+## 2. Location privacy
 
-### 3. Enforce product business rules
+Maintain exact coordinates internally.
 
-- Residents can manage and view their own reports.
-- Coordinators verify and manage environmental reports.
-- Only eligible verified incidents can become recovery opportunities.
-- Only approved agencies can accept opportunities.
-- Exclusive assignments cannot be accepted by multiple agencies.
-- Agencies submit cleanup evidence and recovered-material records.
-- Coordinators verify cleanup completion.
-- Only verified recovery records count toward confirmed impact statistics.
-- Public endpoints must not expose private resident or agency information.
+- Residents can access their own exact report locations.
+- Authorised coordinators can access exact locations.
+- Agencies can access operational coordinates only when authorised for their assignments.
+- Public endpoints must return approximate coordinates only.
+- Public map details must not expose private user or agency information.
+- Pending and rejected incidents must not appear on the public map.
+- Public detail pages must also use approximate coordinates.
 
-### 4. Testing and validation
+Never rely on frontend hiding to enforce location privacy. Enforce it in API response serialization.
 
-Write tests for the important workflows and permissions.
+## 3. Environmental hotspots
 
-At minimum, verify:
-- Authentication and session handling.
-- Role-based access and ownership restrictions.
-- Resident incident submission.
-- Coordinator incident verification.
-- Agency approval and opportunity acceptance.
-- Cleanup submission and coordinator verification.
-- Impact statistics using verified records only.
+Implement an initial geographic clustering approach without requiring PostGIS.
 
-Run every available validation that does not require the unavailable database or Docker. Clearly identify anything that cannot yet be tested.
+Initial configurable rules:
+- Consider verified incidents from the preceding 30 days.
+- Group incidents within approximately 250 metres.
+- Require at least three incidents to qualify as a hotspot.
+- Calculate an approximate centre and severity from incident frequency and categories.
+- Do not expose individual incident coordinates through hotspot responses.
 
-### 5. Important instructions
+Keep the algorithm isolated so we can replace it with PostGIS later.
 
-- Keep Express, Better Auth, Prisma and the existing chosen stack.
-- Do not switch to NestJS.
-- Do not introduce microservices or unnecessary abstractions.
-- Do not rebuild the existing frontend.
-- Do not use mock APIs as a substitute for real integration.
-- Do not spend time fixing Docker or PostgreSQL setup in this phase.
-- Keep the implementation consistent with `agent.md` and the product workflow.
+## 4. Backend endpoints
 
-### 6. Final report
+Implement and integrate:
 
-When finished, report:
+- `GET /api/map/incidents`
+- `GET /api/map/opportunities`
+- `GET /api/map/cleanups`
+- `GET /api/map/hotspots`
+- `GET /api/map/overview`
+- `GET /api/map/coordinator`
+- `GET /api/map/agency`
 
-1. Backend modules and endpoints implemented.
-2. Frontend pages and features successfully integrated.
-3. Remaining disconnected features, if any.
-4. Tests and validation completed.
-5. Features that still require a running database.
-6. Exact next steps for returning to Docker, migrations and database setup.
+Support map bounds, relevant filters, pagination where appropriate and role-based access.
 
-**The goal of this phase is to have the complete application code implemented and the frontend connected to the backend before we return to infrastructure setup.**
+Reuse existing incident, opportunity, assignment and cleanup data. Do not create duplicate data models just for the map.
+
+## 5. Frontend integration
+
+Inspect the existing map implementation and repair or extend it rather than rebuilding the frontend.
+
+- Connect all map layers to real API data.
+- Add loading, empty and error states.
+- Add responsive desktop and mobile layouts.
+- Make marker styles distinguish environmental categories and activity types.
+- Add hotspot visualisation.
+- Add current-location and manual location selection.
+- Connect incident reporting forms to the map.
+- Reuse the map component in public, coordinator and agency views where appropriate.
+
+## 6. Validation
+
+Test:
+- Public map only returns verified, privacy-safe information.
+- Exact coordinates are not exposed publicly.
+- Coordinator and agency access restrictions work.
+- Map filters and geographic bounds work.
+- Hotspot clustering works with multiple nearby incidents.
+- Markers update when reports, opportunities and cleanup statuses change.
+
+Do not spend this phase troubleshooting Docker or PostgreSQL availability. Implement and validate everything possible independently.
+
+Preserve existing functionality and styling. Do not replace real integrations with mock data.
+
+At completion, report implemented endpoints, map components, privacy controls, hotspot algorithm, tests and anything still blocked by database availability.

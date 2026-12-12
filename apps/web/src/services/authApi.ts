@@ -20,9 +20,9 @@ export interface AgencyRegistration extends ResidentRegistration {
 }
 export const authApi = {
   login: async (input: LoginInput) =>
-    (await axiosInstance.post<AuthResult>('/auth/login', input)).data,
+    (await axiosInstance.post<AuthResult>('/auth/sign-in/email', input)).data,
   registerResident: async (input: ResidentRegistration) =>
-    (await axiosInstance.post('/auth/register', input)).data,
+    (await axiosInstance.post('/auth/sign-up/email', input)).data,
   registerAgency: async (input: AgencyRegistration) =>
-    (await axiosInstance.post('/auth/register-agency', input)).data,
+    (await axiosInstance.post('/agencies/register', input)).data,
 };

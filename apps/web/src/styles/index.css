@@ -1,4 +1,5 @@
 ﻿@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import 'leaflet/dist/leaflet.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -335,6 +336,9 @@ h3,
   display: block;
   background: #e8eee7;
 }
+.leaflet-container { z-index: 0; font: inherit; }
+.map-legend { display: flex; gap: 16px; padding: 8px 11px; color: #66746a; font-size: 11px; }
+.map-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .map-list {
   max-height: 175px;
   overflow: auto;

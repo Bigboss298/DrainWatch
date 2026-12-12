@@ -1,123 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useEffect } from 'react';
+import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from 'react-leaflet';
 import type { Incident, RecoveryOpportunity } from '../../types/api';
 
-interface MapRecord {
-  id: number;
-  title: string;
-  location: string;
-  latitude: number;
-  longitude: number;
-  status: string;
-  categoryLabel: string;
-  recordType: 'Incident' | 'Recovery opportunity';
+function FitToRecords({ records }: { records: Array<{ latitude: number; longitude: number }> }) {
+  const map = useMap();
+  useEffect(() => { if (records.length) map.fitBounds(records.map((record) => [record.latitude, record.longitude] as [number, number]), { padding: [24, 24], maxZoom: 14 }); }, [map, records]);
+  return null;
 }
-function embedUrl(record: MapRecord) {
-  const delta = 0.025;
-  const { latitude, longitude } = record;
-  const box = [longitude - delta, latitude - delta, longitude + delta, latitude + delta].join(
-    '%2C',
-  );
-  return `https://www.openstreetmap.org/export/embed.html?bbox=${box}&layer=mapnik&marker=${latitude}%2C${longitude}`;
-}
-export function OSMMap({
-  incidents,
-  opportunities = [],
-}: {
-  incidents: Incident[];
-  opportunities?: RecoveryOpportunity[];
-}) {
-  const [category, setCategory] = useState('All');
-  const [status, setStatus] = useState('All');
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const records = useMemo<MapRecord[]>(
-    () => [
-      ...incidents.map((x) => ({
-        id: x.id,
-        title: x.title,
-        location: x.location,
-        latitude: x.latitude,
-        longitude: x.longitude,
-        status: x.status,
-        categoryLabel: x.category,
-        recordType: 'Incident' as const,
-      })),
-      ...opportunities.map((x) => ({
-        id: x.id,
-        title: x.title,
-        location: x.location,
-        latitude: x.latitude,
-        longitude: x.longitude,
-        status: x.status,
-        categoryLabel: 'Recovery opportunity',
-        recordType: 'Recovery opportunity' as const,
-      })),
-    ],
-    [incidents, opportunities],
-  );
-  const categories = [...new Set(records.map((x) => x.categoryLabel))];
-  const statuses = [...new Set(records.map((x) => x.status))];
-  const visible = records.filter(
-    (x) =>
-      (category === 'All' || category === x.categoryLabel) &&
-      (status === 'All' || status === x.status),
-  );
-  const selected = visible.find((x) => x.id === selectedId) || visible[0];
-  return (
-    <section className="map-card" aria-label="Community environmental map">
-      <div className="map-toolbar">
-        <label>
-          <span>Type</span>
-          <select value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option>All</option>
-            {categories.map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Status</span>
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option>All</option>
-            {statuses.map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {selected ? (
-        <>
-          <iframe
-            className="map-frame"
-            title="OpenStreetMap location preview"
-            loading="lazy"
-            src={embedUrl(selected)}
-          />
-          <div className="map-list">
-            {visible.slice(0, 12).map((item) => (
-              <button
-                key={`${item.recordType}-${item.id}`}
-                className={`map-list-item ${selected.id === item.id ? 'is-selected' : ''}`}
-                onClick={() => setSelectedId(item.id)}
-              >
-                <span
-                  className={`map-dot ${item.recordType === 'Recovery opportunity' ? 'dot-opportunity' : ''}`}
-                />
-                <span>
-                  <strong>{item.title}</strong>
-                  <small>
-                    {item.location} · {item.recordType}
-                  </small>
-                </span>
-                <span className="map-item-status">
-                  {item.status.replace(/([a-z])([A-Z])/g, '$1 $2')}
-                </span>
-              </button>
-            ))}
-          </div>
-        </>
-      ) : (
-        <div className="state-box">No locations match those filters.</div>
-      )}
-    </section>
-  );
+export function OSMMap({ incidents, opportunities = [] }: { incidents: Incident[]; opportunities?: RecoveryOpportunity[] }) {
+  const points = [...incidents.map((item) => ({ ...item, kind: 'Incident' })), ...opportunities.map((item) => ({ ...item, kind: 'Recovery' }))];
+  const center: [number, number] = points.length ? [points[0].latitude, points[0].longitude] : [6.5244, 3.3792];
+  return <div className="map-card" aria-label="Community environmental map"><MapContainer center={center} zoom={12} scrollWheelZoom className="map-frame"><TileLayer attribution="&copy; OpenStreetMap contributors" url={import.meta.env.VITE_MAP_TILE_URL || 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'} /><FitToRecords records={points} />{points.map((point) => <CircleMarker key={`${point.kind}-${point.id}`} center={[point.latitude, point.longitude]} radius={point.kind === 'Recovery' ? 9 : 7} pathOptions={{ color: point.kind === 'Recovery' ? '#b56b24' : '#28745a', fillOpacity: 0.8 }}><Popup><strong>{point.title}</strong><br />{point.location}<br />{point.kind} · {point.status}</Popup></CircleMarker>)}</MapContainer><div className="map-legend"><span><i className="map-dot" /> Incidents</span><span><i className="map-dot dot-opportunity" /> Recovery work</span></div></div>;
 }
